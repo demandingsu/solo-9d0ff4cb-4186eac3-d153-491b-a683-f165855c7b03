@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}封条回查{% endblock %}
+{% block content %}
+<section class="card">
+  <h2>按外封条号回查清单</h2>
+  <form method="get" action="{{ url_for('seal_query') }}" class="inline">
+    <input name="seal_no" value="{{ seal_no }}" placeholder="外封条号（含历史已开箱的）" required>
+    <button type="submit">查询</button>
+  </form>
+</section>
+
+{% if seal_no %}
+<section class="card">
+  <h2>查询结果：{{ seal_no }}</h2>
+  <table>
+    <thead><tr><th>外箱</th><th>外封条号</th><th>封存时间</th><th>开箱时间</th><th></th></tr></thead>
+    <tbody>
+    {% for r in records %}
+      <tr>
+        <td>{{ r.outer_code }}</td>
+        <td>{{ r.seal_no }}</td>
+        <td>{{ r.sealed_at }}</td>
+        <td>{{ r.opened_at or '（在封）' }}</td>
+        <td><a href="{{ url_for('seal_snapshot', sid=r.id) }}">查看当时清单</a></td>
+      </tr>
+    {% else %}
+      <tr><td colspan="5" class="muted">未找到该封条号的封箱记录</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+{% endblock %}

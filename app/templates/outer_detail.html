@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}外箱 {{ outer.code }}{% endblock %}
+{% block content %}
+<section class="card">
+  <h2>外箱 {{ outer.code }}
+    <span class="tag {{ outer.status }}">{{ '已封箱' if outer.status == 'sealed' else '敞开' }}</span>
+  </h2>
+  <p>当前外封条号：<strong>{{ outer.seal_no or '—' }}</strong></p>
+
+  {% if outer.status == 'sealed' %}
+  <form method="post" action="{{ url_for('open_outer', oid=outer.id) }}" class="inline"
+        onsubmit="return confirm('确认开箱 {{ outer.code }}？内箱封条将保持完好。')">
+    <button type="submit" class="warn">开外箱（保留内箱封条）</button>
+  </form>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>箱内清单（{{ inners|length }} 只内箱）</h2>
+  <table>
+    <thead><tr><th>内箱号</th><th>内封条号</th><th>展品</th><th>操作</th></tr></thead>
+    <tbody>
+    {% for i in inners %}
+      <tr>
+        <td><a href="{{ url_for('inner_detail', iid=i.id) }}">{{ i.code }}</a></td>
+        <td>{{ i.seal_no or '—' }}</td>
+        <td>
+          {% for e in ex_map.get(i.id, []) %}
+            <div>· {{ e.name }}{% if e.note %}（{{ e.note }}）{% endif %}</div>
+          {% else %}<span class="muted">空</span>{% endfor %}
+        </td>
+        <td>
+          {% if outer.status == 'open' %}
+          <form method="post" action="{{ url_for('remove_inner', oid=outer.id) }}" class="inline">
+            <input type="hidden" name="inner_id" value="{{ i.id }}">
+            <button type="submit">取出</button>
+          </form>
+          {% if other_open %}
+          <form method="post" action="{{ url_for('transfer_inner', oid=outer.id) }}" class="inline">
+            <input type="hidden" name="inner_id" value="{{ i.id }}">
+            <select name="to_outer_id">
+              {% for t in other_open %}<option value="{{ t.id }}">{{ t.code }}</option>{% endfor %}
+            </select>
+            <button type="submit">移装</button>
+          </form>
+          {% endif %}
+          {% else %}<span class="muted">已封箱</span>{% endif %}
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="4" class="muted">空箱</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+
+  {% if outer.status == 'open' and loadable %}
+  <form method="post" action="{{ url_for('load_inner', oid=outer.id) }}" class="inline">
+    <select name="inner_id">
+      {% for i in loadable %}<option value="{{ i.id }}">{{ i.code }}（封条 {{ i.seal_no }}）</option>{% endfor %}
+    </select>
+    <button type="submit">装入已封内箱</button>
+  </form>
+  {% elif outer.status == 'open' %}
+  <p class="muted">没有可装入的已封内箱（内箱须先加封）。</p>
+  {% endif %}
+</section>
+
+{% if outer.status == 'open' %}
+<section class="card seal-box">
+  <h2>核对并封箱</h2>
+  <p>请核对上方清单的<strong>内箱号、内封条号、展品</strong>，确认无误后填写新的外封条号。
+     若提交时本箱清单已变动，系统将退回并要求重新核对。</p>
+  <form method="post" action="{{ url_for('seal_outer', oid=outer.id) }}" class="inline">
+    <input type="hidden" name="manifest_hash" value="{{ manifest_hash }}">
+    <input name="seal_no" placeholder="新的外封条号" required>
+    <button type="submit" class="primary">封箱</button>
+  </form>
+  <p class="muted">清单核对号：<code>{{ manifest_hash[:12] }}…</code></p>
+</section>
+{% endif %}
+
+<section class="card">
+  <h2>封箱历史</h2>
+  <table>
+    <thead><tr><th>外封条号</th><th>封存时间</th><th>开箱时间</th><th></th></tr></thead>
+    <tbody>
+    {% for s in seals %}
+      <tr>
+        <td>{{ s.seal_no }}</td>
+        <td>{{ s.sealed_at }}</td>
+        <td>{{ s.opened_at or '（在封）' }}</td>
+        <td><a href="{{ url_for('seal_snapshot', sid=s.id) }}">当时清单</a></td>
+      </tr>
+    {% else %}
+      <tr><td colspan="4" class="muted">尚无封箱记录</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

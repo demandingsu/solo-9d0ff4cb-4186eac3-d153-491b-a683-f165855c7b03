@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}封箱清单快照{% endblock %}
+{% block content %}
+<section class="card">
+  <h2>外箱 {{ rec.outer_code }} ｜ 外封条号 {{ rec.seal_no }}</h2>
+  <p>封存时间：{{ rec.sealed_at }} ｜ 开箱时间：{{ rec.opened_at or '（在封）' }}</p>
+</section>
+
+<section class="card">
+  <h2>当时清单</h2>
+  <table>
+    <thead><tr><th>内箱号</th><th>内封条号</th><th>展品</th></tr></thead>
+    <tbody>
+    {% for code, slot in manifest.items() %}
+      <tr>
+        <td>{{ code }}</td>
+        <td>{{ slot.seal_no or '—' }}</td>
+        <td>
+          {% for e in slot.exhibits %}
+            <div>· {{ e.name }}{% if e.note %}（{{ e.note }}）{% endif %}</div>
+          {% else %}<span class="muted">空</span>{% endfor %}
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="3" class="muted">空箱封存</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

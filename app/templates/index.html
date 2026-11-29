@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card">
+  <h2>登记新箱</h2>
+  <div class="row">
+    <form method="post" action="{{ url_for('create_outer') }}">
+      <input name="code" placeholder="外箱编号，如 W-001" required>
+      <button type="submit">登记外箱</button>
+    </form>
+    <form method="post" action="{{ url_for('create_inner') }}">
+      <input name="code" placeholder="内箱编号，如 N-001" required>
+      <button type="submit">登记内箱</button>
+    </form>
+  </div>
+</section>
+
+<section class="card">
+  <h2>外箱</h2>
+  <table>
+    <thead><tr><th>编号</th><th>状态</th><th>外封条号</th><th>内箱数</th><th></th></tr></thead>
+    <tbody>
+    {% for o in outers %}
+      <tr>
+        <td>{{ o.code }}</td>
+        <td><span class="tag {{ o.status }}">{{ '已封箱' if o.status == 'sealed' else '敞开' }}</span></td>
+        <td>{{ o.seal_no or '—' }}</td>
+        <td>{{ o.inner_count }}</td>
+        <td><a href="{{ url_for('outer_detail', oid=o.id) }}">详情 / 装箱 / 封箱</a></td>
+      </tr>
+    {% else %}
+      <tr><td colspan="5" class="muted">暂无外箱</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section class="card">
+  <h2>内箱</h2>
+  <table>
+    <thead><tr><th>编号</th><th>状态</th><th>内封条号</th><th>所在外箱</th><th></th></tr></thead>
+    <tbody>
+    {% for i in inners %}
+      <tr>
+        <td>{{ i.code }}</td>
+        <td><span class="tag {{ i.status }}">{{ '已加封' if i.status == 'sealed' else '未封' }}</span></td>
+        <td>{{ i.seal_no or '—' }}</td>
+        <td>{{ i.outer_code or '（未装箱）' }}</td>
+        <td><a href="{{ url_for('inner_detail', iid=i.id) }}">详情 / 展品</a></td>
+      </tr>
+    {% else %}
+      <tr><td colspan="5" class="muted">暂无内箱</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

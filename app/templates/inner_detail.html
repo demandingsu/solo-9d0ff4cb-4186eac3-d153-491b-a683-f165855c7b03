@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}内箱 {{ inner.code }}{% endblock %}
+{% block content %}
+<section class="card">
+  <h2>内箱 {{ inner.code }}
+    <span class="tag {{ inner.status }}">{{ '已加封' if inner.status == 'sealed' else '未封' }}</span>
+  </h2>
+  <p>内封条号：<strong>{{ inner.seal_no or '—' }}</strong> ｜
+     所在外箱：{% if inner.outer_code %}{{ inner.outer_code }}（{{ '已封箱' if inner.outer_status == 'sealed' else '敞开' }}）{% else %}（未装箱）{% endif %}</p>
+
+  {% if inner.status == 'open' %}
+  <form method="post" action="{{ url_for('seal_inner', iid=inner.id) }}" class="inline">
+    <input name="seal_no" placeholder="内封条号" required>
+    <button type="submit">加封内箱</button>
+  </form>
+  {% else %}
+  <form method="post" action="{{ url_for('unseal_inner', iid=inner.id) }}" class="inline"
+        onsubmit="return confirm('确认拆封内箱 {{ inner.code }}？须先从外箱取出。')">
+    <button type="submit" class="warn">拆封内箱</button>
+    <span class="muted">（仅当内箱不在任何外箱中时可拆封）</span>
+  </form>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>展品（{{ exhibits|length }} 件）</h2>
+  <table>
+    <thead><tr><th>名称</th><th>备注</th><th>录入时间</th><th></th></tr></thead>
+    <tbody>
+    {% for e in exhibits %}
+      <tr>
+        <td>{{ e.name }}</td>
+        <td>{{ e.note }}</td>
+        <td>{{ e.created_at }}</td>
+        <td>
+          {% if inner.status == 'open' %}
+          <form method="post" action="{{ url_for('del_exhibit', iid=inner.id, eid=e.id) }}" class="inline">
+            <button type="submit" class="warn">移除</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="4" class="muted">暂无展品</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% if inner.status == 'open' %}
+  <form method="post" action="{{ url_for('add_exhibit', iid=inner.id) }}" class="inline">
+    <input name="name" placeholder="展品名称" required>
+    <input name="note" placeholder="备注（可选）">
+    <button type="submit">录入展品</button>
+  </form>
+  {% else %}
+  <p class="muted">内箱已加封，展品锁定；取出并拆封后才可修改。</p>
+  {% endif %}
+</section>
+{% endblock %}
